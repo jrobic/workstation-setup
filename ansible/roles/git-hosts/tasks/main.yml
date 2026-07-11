@@ -54,6 +54,28 @@
   failed_when: false
   register: glab_auth
 
+# The next step fetches the PAT with `dcli password` in a NON-interactive shell.
+# If the vault is not logged in or is locked, dcli would block on a master-password
+# prompt and hang the play. Probe read-only (`dcli status` never prompts) and pause
+# for the user to log in / unlock — symmetric to the GitHub `gh auth login` pause.
+- name: Check Dashlane CLI status (only when the GitLab PAT is actually needed)
+  ansible.builtin.command: dcli status
+  changed_when: false
+  failed_when: false
+  register: dcli_status
+  when: glab_auth.rc != 0
+
+- name: Prompt for Dashlane CLI login/unlock if needed (interactive)
+  ansible.builtin.pause:
+    prompt: |
+      Dashlane CLI not ready — required to fetch the GitLab PAT ({{ dashlane_gitlab_pat_item }}).
+      In another terminal, log in and unlock the vault:
+          dcli sync
+      Then press Enter. Verify with `dcli status` → "Logged in: yes" and "Locked: no".
+  when:
+    - glab_auth.rc != 0
+    - "'Logged in: yes' not in (dcli_status.stdout | default('')) or 'Locked: no' not in (dcli_status.stdout | default(''))"
+
 - name: Authenticate glab via Dashlane PAT
   ansible.builtin.shell: >
     set -o pipefail;
