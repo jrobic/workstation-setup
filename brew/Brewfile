@@ -6,11 +6,13 @@
 tap "derailed/k9s"
 tap "charmbracelet/tap"
 tap "dashlane/tap"
+tap "agent-rigger/tap"
 
 # ── Toolchain managers ──
 brew "mise"                     # node/go/python/bun runtimes
 brew "rustup"                   # rust (run rustup-init after install)
 brew "dashlane-cli"             # dashlane/tap — secrets CLI (dcli)
+brew "agent-rigger"             # agent-rigger/tap — agent orchestration CLI
 
 # ── CLI ──
 brew "awscli"
@@ -21,16 +23,20 @@ brew "chezmoi"                  # dotfiles manager
 brew "ctop"
 brew "diff-so-fancy"
 brew "dive"
+brew "dockutil"                 # used by the dock role (dock_persistent_apps)
 brew "dprint"                   # formatter (used by claude-config)
 brew "eza"
+brew "figlet"                   # ascii banners
 brew "ffmpeg"
 brew "fzf"
 brew "gh"
 brew "git"
+brew "git-filter-repo"
 brew "git-quick-stats"
 brew "gitleaks"                 # secret scanning (pre-commit + CI)
 brew "glab"
 brew "glow"                     # charmbracelet/tap
+brew "vhs"                      # charmbracelet/tap — terminal gif recorder
 brew "gnupg"
 brew "gnu-sed"
 brew "htop"
@@ -89,6 +95,7 @@ brew "wakeonlan"
 # mkalias, nixpkgs-fmt → Nix-specific
 
 # ── Casks (GUI apps) ──
+cask "agentsview"               # drift reintegrated — agent monitoring UI
 # cask "bartender"                # not using for now
 cask "bruno"
 cask "cmux"                     # drift reintegrated
@@ -106,7 +113,7 @@ cask "lm-studio"
 cask "mockoon"
 cask "nordvpn"
 cask "obsidian"
-cask "freelens"
+cask "freelens"                 # openlens fork (maintained). openlens installed too → drop it: brew uninstall --cask openlens
 cask "raycast"
 cask "slack"
 cask "spotify"
