@@ -51,4 +51,11 @@ function killport() {
 # ── Specific: reach / wake Mac mini (from other machines) ──
 alias work-mini='TS_IF=$(netstat -nr -f inet | grep "100\." | awk "{print \$NF}" | head -1) && sudo route delete 100.64.0.0/10 2>/dev/null; sudo route add 100.64.0.0/10 -interface $TS_IF && echo "Tailscale route via $TS_IF"'
 alias wake-mini="wakeonlan d0:11:e5:ed:8d:ca"
+
+alias claude-demo-setup='rm -rf "$HOME/claude-demo" && mkdir -p $HOME/claude-demo && zed $HOME/claude-demo'
+alias claude-demo='CLAUDE_CONFIG_DIR="$HOME/claude-demo/.claude" \
+  HARNESS_HOME="$HOME/claude-demo" \
+  sh -c '\''claude'\'''
+
+alias claude-demo-fresh='rm -rf "$HOME/claude-demo" && claude-demo'
 {{ end -}}
