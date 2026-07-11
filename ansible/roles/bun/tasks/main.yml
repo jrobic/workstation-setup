@@ -1,0 +1,23 @@
+---
+# bun role — global bun packages (CLIs + language servers).
+# Runs AFTER the mise role: bun itself is a mise-managed runtime, and the mise
+# role symlinks the bun shim into /usr/local/bin (on /bin/sh's default PATH), so
+# the command below resolves without an interactive shell.
+#
+# Globals live in ~/.bun/install/global (BUN_INSTALL unset → default location).
+# Versions are intentionally unpinned (latest), symmetric with mise_global_tools.
+
+- name: Install global bun packages (idempotent — skip if already present)
+  ansible.builtin.shell: |
+    set -euo pipefail
+    if bun pm ls -g 2>/dev/null | grep -q "{{ item }}@"; then
+      echo "present"
+    else
+      bun install -g "{{ item }}"
+      echo "changed"
+    fi
+  args:
+    executable: /bin/bash
+  loop: "{{ bun_global_packages | default([]) }}"
+  register: bun_install
+  changed_when: "'changed' in bun_install.stdout"

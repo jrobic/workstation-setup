@@ -11,6 +11,27 @@ mise_global_tools:
   - { name: "python", version: "latest" }
   - { name: "bun", version: "latest" }
 
+# Global bun packages (CLIs + language servers), installed by the bun role via
+# `bun install -g`. Unpinned (latest), symmetric with mise_global_tools.
+# Per-project deps stay in each repo's package.json — these are machine-wide tools.
+bun_global_packages:
+  - "@marp-team/marp-cli"          # marp — slides from markdown
+  - "@tobilu/qmd"                  # qmd — local markdown search (MCP)
+  - "ccusage"                      # claude code usage stats
+  - "codeburn"
+  - "straude"
+  - "typescript"                   # tsc (global)
+  - "typescript-language-server"   # LSP
+  - "vscode-langservers-extracted" # html/css/json LSPs
+  - "yaml-language-server"         # LSP
+
+# Isolated Python apps (uv tool install → own venv, NOT the mise python global).
+# `spec` allows a version pin; omit to track latest. graphifyy is pinned to the
+# currently-working version (bump deliberately), yt-dlp tracks latest (sites break).
+uv_tools:
+  - { name: "graphifyy", spec: "graphifyy==0.8.38" }  # graphify engine — CLI `graphify` (+ graphify-mcp)
+  - { name: "yt-dlp" }                                 # video downloader (latest)
+
 # Mac App Store apps — installed via community.general.mas (idempotent: checks
 # `mas list`, skips if present). Kept OUT of the Brewfile because brew bundle's mas
 # fails non-interactively. Requires being signed into the App Store on a fresh machine.

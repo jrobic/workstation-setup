@@ -10,9 +10,11 @@
   roles:
     - { role: bootstrap,     tags: [bootstrap] }      # brew + prerequisite tools (gh, glab, mise)
     - { role: mise,          tags: [mise] }           # node/go/python/bun runtimes
+    - { role: bun,           tags: [bun] }            # global bun packages (CLIs + LSPs)
     - { role: git-hosts,     tags: [git-hosts] }      # per-machine SSH key + gh/glab upload
     - { role: gpg,           tags: [gpg] }            # per-machine GPG signing key + gh/glab upload
     - { role: brew,          tags: [brew] }           # full brew bundle (Brewfile) + MAS
+    - { role: uv-tools,      tags: [uv-tools] }       # isolated python apps (graphify, yt-dlp)
     - { role: chezmoi,       tags: [chezmoi] }        # public dotfiles (init --apply)
     - { role: claude-config, tags: [claude-config] }  # clone private repo → ~/.claude (Design B)
     - { role: macos-defaults, tags: [macos-defaults] } # defaults write

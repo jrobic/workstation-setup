@@ -1,0 +1,25 @@
+---
+# uv-tools role — isolated Python apps via `uv tool install`.
+# Runs AFTER the brew role: uv is a Homebrew formula (brew "uv").
+#
+# Each tool gets its own venv (uv-managed python) — NO pollution of the mise
+# python's global site-packages (the fragile pattern this role replaces). Console
+# scripts are exposed on ~/.local/bin (on PATH). graphifyy ships `graphify` +
+# `graphify-mcp`; both are linked automatically.
+
+- name: Install Python apps via uv tool (isolated venvs, idempotent)
+  ansible.builtin.shell: |
+    set -euo pipefail
+    if uv tool list 2>/dev/null | grep -q "^{{ item.name }} "; then
+      echo "present"
+    else
+      uv tool install "{{ item.spec | default(item.name) }}"
+      echo "changed"
+    fi
+  args:
+    executable: /bin/bash
+  loop: "{{ uv_tools | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: uv_tool_install
+  changed_when: "'changed' in uv_tool_install.stdout"
