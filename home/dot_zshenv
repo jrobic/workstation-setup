@@ -2,5 +2,7 @@
 # Claude Code hooks run in a non-interactive shell → they only read this file.
 # Make mise runtimes resolvable here (shims) so hooks with `#!/usr/bin/env bun`
 # find bun without `mise activate` (which lives in .zshrc / interactive only).
+# ~/.bun/bin holds `bun add -g` globals (ccusage, marp, qmd); placed BEFORE the
+# mise shims so real binaries win over any stale shim of the same name.
 # Keep this file MINIMAL (read very often): just a PATH export.
-export PATH="$HOME/.local/share/mise/shims:$PATH"
+export PATH="$HOME/.bun/bin:$HOME/.local/share/mise/shims:$PATH"
