@@ -10,6 +10,9 @@ mise_global_tools:
   - { name: "go", version: "latest" }
   - { name: "python", version: "latest" }
   - { name: "bun", version: "latest" }
+  # agent-browser — browser CLI for coding agents. Native release binary: the npm
+  # package starts through node, so projects pinning an old node would break it.
+  - { name: "github:vercel-labs/agent-browser", version: "latest" }
 
 # Global bun packages (CLIs + language servers), installed by the bun role via
 # `bun install -g`. Unpinned (latest), symmetric with mise_global_tools.

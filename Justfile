@@ -23,6 +23,7 @@ update:
     brew bundle --file=brew/Brewfile
     brew upgrade
     mise upgrade
+    agent-browser install
     chezmoi update
     git -C ~/code/claude pull --ff-only
 
