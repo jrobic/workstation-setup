@@ -24,6 +24,27 @@ curl -fsSL https://raw.githubusercontent.com/jrobic/workstation-setup/main/boots
 
 The script: Xcode CLT → Homebrew → ansible+git → clone this repo → `ansible-playbook`.
 
+## Linux (dotfiles only)
+
+Ansible does not set up Linux from this repo yet, but the dotfiles apply there: a headless machine with a `bash` shell, `git` and `chezmoi`, no Dashlane, no prompt.
+
+```bash
+chezmoi init jrobic/workstation-setup
+chezmoi apply
+```
+
+`apply` writes a single dotfile, `~/.gitconfig`:
+
+- same aliases and settings as on macOS, without the Keychain helper and `diff-so-fancy`;
+- `github.com` and `gist.github.com` authenticate through `gh` (run `gh auth login` once). The file already holds what `gh auth setup-git` writes, so running it leaves no diff as long as `gh` is at the same path. If `gh` was installed after the last `apply`, apply again to record its path. This does not hold when `gh` is reached through a shim script: `setup-git` then records the binary behind it, and `chezmoi` reports a diff;
+- `vim`, `nvim` (diff and merge tool) and `hexdump` are named only if they are on `PATH` during `apply`.
+
+If `~/.gitconfig` was edited by hand, `apply` asks before overwriting it. Without a terminal, `chezmoi apply --force` goes through and loses those edits.
+
+On a machine that was already set up, run `chezmoi init` once (with `--source <checkout>` if the checkout is not `~/code/workstation-setup`): it regenerates chezmoi's config and ends the `config file template has changed` warning.
+
+Not written: `~/.zshrc`, `~/.zshenv`, `~/.aliases` (only zsh sources it), oh-my-posh, neofetch, qmd (iCloud path) and the global mise `config.toml` (its `latest` versions would compete with the ones the machine is provisioned with). `chezmoi` does not delete copies left by an earlier `apply`.
+
 ## Common usage
 
 ```bash

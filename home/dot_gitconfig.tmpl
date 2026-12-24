@@ -1,10 +1,23 @@
+{{- /* On Linux (headless, no Keychain), vim, nvim and hexdump are named only when present. */ -}}
+{{- $linux := eq .chezmoi.os "linux" -}}
 [user]
 name = {{ .name }}
 email = {{ .email }}
 
+{{ if $linux -}}
+{{- /* Same lines as `gh auth setup-git`, so running it leaves no diff.
+       The empty value in braces keeps the trailing space git writes. */ -}}
+{{- $gh := lookPath "gh" | default "gh" -}}
+[credential "https://github.com"]
+	helper = {{ "" }}
+	helper = !{{ $gh }} auth git-credential
+[credential "https://gist.github.com"]
+	helper = {{ "" }}
+	helper = !{{ $gh }} auth git-credential
+{{ else -}}
 [credential]
 helper = osxkeychain
-
+{{ end }}
 [init]
 defaultBranch = main
 
@@ -130,10 +143,13 @@ trustctime = false
 # http://michael-kuehnel.de/git/2014/11/21/git-mac-osx-and-german-umlaute.html
 precomposeunicode = false
 
+{{ if or (not $linux) (lookPath "vim") -}}
 editor = vim
+{{ end -}}
 autocrlf = input
+{{ if not $linux -}}
 # pager = diff-so-fancy | less --tabs=4 -RFX
-
+{{ end }}
 [color]
 diff = auto
 status = auto
@@ -172,15 +188,19 @@ newHighlight = green bold 22
 # Detect copies as well as renames
 renames = copies
 mnemonicprefix = true
+{{ if or (not $linux) (lookPath "nvim") -}}
 tool = nvimdiff
-
+{{ end }}
 [difftool]
 prompt = false
 
+{{ if or (not $linux) (lookPath "hexdump") -}}
 [diff "bin"]
 # Use `hexdump` to diff binary files
 textconv = hexdump -v -C
 
+{{ end -}}
+{{ if not $linux -}}
 [interactive]
 diffFilter = "diff-so-fancy --patch"
 
@@ -188,6 +208,7 @@ diffFilter = "diff-so-fancy --patch"
 diff = "diff-so-fancy | less --tabs=4 -RFX"
 show = "diff-so-fancy | less --tabs=4 -RFX"
 
+{{ end -}}
 [help]
 # Automatically correct and execute mistyped commands
 autocorrect = 1
@@ -197,8 +218,9 @@ autocorrect = 1
 log = true
 # zdiff3 shows the common base inside the conflict markers (git 2.35+).
 conflictStyle = zdiff3
+{{ if or (not $linux) (lookPath "nvim") -}}
 tool = nvimdiff
-
+{{ end }}
 [mergetool]
 prompt = false
 keepBackup = false

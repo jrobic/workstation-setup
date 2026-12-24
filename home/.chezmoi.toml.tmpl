@@ -1,7 +1,11 @@
 # Chezmoi config generated at init. Data exposed to templates via {{ "{{ .var }}" }}.
 # Source lives in this repo (home/ subdir via .chezmoiroot) — set so no --source flag is needed.
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux: the checkout `chezmoi init` ran from, wherever it is.
+sourceDir = "{{ .chezmoi.workingTree }}"
+{{ else -}}
 sourceDir = "{{ .chezmoi.homeDir }}/code/workstation-setup"
-
+{{ end }}
 [data]
     email = "hello@jonathanrobic.fr"
     name = "Jonathan Robic"

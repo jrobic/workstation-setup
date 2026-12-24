@@ -15,3 +15,15 @@ README.md
 
 # Machine-local env (may hold secrets), NEVER versioned.
 .zshrc.local
+
+{{ if eq .chezmoi.os "linux" }}
+# Headless Linux with a bash shell: no zsh (.aliases is only sourced by it), no
+# prompt theme, no iCloud vault. Global mise tools are left to whatever
+# provisions the machine: the `latest` entries here would compete with them.
+.aliases
+.zshenv
+.zshrc
+# All of ~/.config: a managed directory, even empty, makes `apply` ask when
+# something else changes its mode.
+.config
+{{ end }}
