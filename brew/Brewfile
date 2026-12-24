@@ -15,13 +15,16 @@ brew "dashlane-cli"             # dashlane/tap — secrets CLI (dcli)
 brew "agent-rigger"             # agent-rigger/tap — agent orchestration CLI
 
 # ── CLI ──
+brew "age"                      # encryption backend for sops
 brew "awscli"
 brew "bat"
 brew "bottom"
 brew "btop"
 brew "chezmoi"                  # dotfiles manager
+brew "cliproxyapi"              # local proxy used by claudex (~/.aliases)
 brew "ctop"
 brew "diff-so-fancy"
+brew "direnv"                   # per-directory env (hooked in ~/.zshrc)
 brew "dive"
 brew "dockutil"                 # used by the dock role (dock_persistent_apps)
 brew "dprint"                   # formatter (used by claude-config)
@@ -39,6 +42,7 @@ brew "glow"                     # charmbracelet/tap
 brew "vhs"                      # charmbracelet/tap — terminal gif recorder
 brew "gnupg"
 brew "gnu-sed"
+brew "herdr"
 brew "htop"
 brew "iperf3"
 brew "jq"
@@ -54,6 +58,7 @@ brew "oh-my-posh"               # prompt (replaces starship)
 brew "rclone"
 brew "ripgrep"
 brew "rustscan"
+brew "sops"                     # encrypted secrets files
 brew "sqlc"
 brew "stylua"
 brew "tmux"
