@@ -1,6 +1,9 @@
 # ~/.aliases — common aliases + per-machine specific (templated by chezmoi).
 # Sourced by ~/.zshrc.
 
+# Machine-local values, NOT versioned (public repo): NAS_MAC, MINI_MAC.
+[[ -r "$HOME/.aliases.local" ]] && source "$HOME/.aliases.local"
+
 alias ls='eza --icons --group-directories-first'   # eza (formerly exa)
 alias ll='ls -l'
 alias la='ls -la'
@@ -27,7 +30,7 @@ alias showdesktop='defaults write com.apple.finder CreateDesktop -bool true; kil
 alias cleanup='find . -type f -name .DS_Store -ls -delete'
 
 # Wake the NAS (Wake-on-LAN)
-alias wakenas='wakeonlan 6c:1f:f7:8d:02:68'
+alias wakenas='wakeonlan "${NAS_MAC:?à définir dans ~/.aliases.local}"'
 
 # Convert .mov → .webm
 function convert-video() {
@@ -47,10 +50,87 @@ function killport() {
   lsof -i tcp:$1 | awk 'NR!=1 {print $2}' | xargs kill -9
 }
 
+# Claude Code parlant à un modèle OpenAI, via CliProxyAPI (brew, 127.0.0.1:8317).
+# Le proxy traduit l'API Anthropic vers l'API Codex, donc le client reste `claude`.
+# La clé n'est PAS ici : ce dépôt est public. Elle vit dans ~/.config/claudex/key (600)
+# et doit correspondre à une entrée `api-keys` de /opt/homebrew/etc/cliproxyapi.conf.
+# Le modèle passe par --model plutôt que ANTHROPIC_MODEL, car la clé "model" du
+# settings.json global (opus) l'emporterait sur la variable d'environnement.
+# Routages distincts : principal, sous-agents, aliases "fable"/"opus"/"sonnet",
+# et tâches de fond (résumés, titres) via le slot historiquement nommé "haiku".
+# Le suffixe `[1m]` ne change que le budget local de Claude Code ; il est retiré
+# avant l'appel. Le profil Codex relayé par CliProxyAPI 7.2.110 reste limité à
+# 372K pour sol, terra et luna. La fenêtre d'auto-compactage ci-dessous compense.
+# Les sous-agents utilisent par défaut le modèle demandé par chaque définition
+# ou invocation (`inherit`). CLAUDEX_SUBAGENT_MODEL permet de tous les forcer.
+#   claudex                                      → sol principal/fable/opus, terra sonnet, luna fond
+#   CLAUDEX_MODEL='gpt-5.6-terra[1m]' claudex    → principal seul
+#   CLAUDEX_SUBAGENT_MODEL=gpt-5.5 claudex       → force tous les sous-agents
+#   CLAUDEX_SONNET_MODEL=gpt-5.5 claudex         → alias sonnet seul
+#   CLAUDEX_SMALL_MODEL=gpt-5.4-mini claudex     → tâches de fond seules
+function claudex() {
+  local key_file="$HOME/.config/claudex/key"
+  if [[ ! -r "$key_file" ]]; then
+    print -u2 "claudex: clé introuvable ou illisible ($key_file)"
+    return 1
+  fi
+  local sol="${CLAUDEX_SOL_MODEL:-gpt-5.6-sol[1m]}"
+  local main="${CLAUDEX_MODEL:-$sol}"
+  local sonnet="${CLAUDEX_SONNET_MODEL:-gpt-5.6-terra[1m]}"
+  local small="${CLAUDEX_SMALL_MODEL:-gpt-5.6-luna}"
+  # Sous-shell plutôt qu'un préfixe VAR=x continué par backslash : une telle
+  # suite n'admet aucun commentaire, et un `# ...` en substitution y produit un
+  # mot vide qui clôt le préfixe — les assignations suivantes redeviennent des
+  # commandes, silencieusement si le nom existe. Le `exec` évite le processus
+  # supplémentaire qu'un sous-shell coûterait sinon.
+  (
+    export ANTHROPIC_BASE_URL="http://127.0.0.1:8317"
+    export ANTHROPIC_AUTH_TOKEN="$(<"$key_file")"
+    export ANTHROPIC_DEFAULT_FABLE_MODEL="$sol"
+    export ANTHROPIC_DEFAULT_OPUS_MODEL="$sol"
+    export ANTHROPIC_DEFAULT_SONNET_MODEL="$sonnet"
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="$small"
+    export ANTHROPIC_SMALL_FAST_MODEL="$small"
+    export CLAUDE_CODE_SUBAGENT_MODEL="${CLAUDEX_SUBAGENT_MODEL:-inherit}"
+
+    # Le profil upstream limite GPT 5.6 à 372K. AUTO_COMPACT_WINDOW seul n'est pas
+    # appliqué de façon fiable aux agents de workflow ; le pourcentage, lui, est
+    # documenté pour les sous-agents. 30% de 1M compacte vers 300K et garde 72K.
+    export CLAUDE_CODE_AUTO_COMPACT_WINDOW="${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-1000000}"
+    export CLAUDE_AUTOCOMPACT_PCT_OVERRIDE="${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-30}"
+
+    # Le proxy sert un quota Codex, pas une facturation au token : dix appels
+    # d'outils concurrents saturent la limite amont avant de gagner du temps.
+    export CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY=3
+
+    # Claude Code coupe la recherche d'outils dès que la base URL n'est pas un
+    # hôte Anthropic de première partie — ce qui est le cas ici. Le réactiver
+    # demande une valeur explicite ; `auto:N` garde les N outils les plus
+    # probables chargés et diffère le reste, ce qui évite de payer ~100
+    # définitions d'outils à chaque tour sur un quota Codex.
+    # Suppose que le proxy relaie bien les blocs tool_reference.
+    export ENABLE_TOOL_SEARCH=auto:5
+
+    # Expérimental : absent de la référence publique des variables. Vérifié
+    # présent dans le binaire 2.1.220, sans garantie de survie en mise à jour.
+    export CLAUDE_CODE_ALWAYS_ENABLE_EFFORT=1
+
+    exec claude --model "$main" "$@"
+  )
+}
+
+# Modèles exposés par le proxy (le catalogue dépend des comptes liés).
+# Fonction et non alias : zsh n'expanse pas les alias hors shell interactif.
+function claudex-models() {
+  curl -s -H "Authorization: Bearer $(<"$HOME/.config/claudex/key")" \
+    http://127.0.0.1:8317/v1/models \
+    | python3 -c 'import json,sys;[print(m["id"]) for m in json.load(sys.stdin)["data"]]'
+}
+
 {{ if ne .chezmoi.hostname "mini" -}}
 # ── Specific: reach / wake Mac mini (from other machines) ──
 alias work-mini='TS_IF=$(netstat -nr -f inet | grep "100\." | awk "{print \$NF}" | head -1) && sudo route delete 100.64.0.0/10 2>/dev/null; sudo route add 100.64.0.0/10 -interface $TS_IF && echo "Tailscale route via $TS_IF"'
-alias wake-mini="wakeonlan d0:11:e5:ed:8d:ca"
+alias wake-mini='wakeonlan "${MINI_MAC:?à définir dans ~/.aliases.local}"'
 
 alias claude-demo-setup='rm -rf "$HOME/claude-demo" && mkdir -p $HOME/claude-demo && zed $HOME/claude-demo'
 alias claude-demo='CLAUDE_CONFIG_DIR="$HOME/claude-demo/.claude" \
@@ -58,4 +138,60 @@ alias claude-demo='CLAUDE_CONFIG_DIR="$HOME/claude-demo/.claude" \
   sh -c '\''claude'\'''
 
 alias claude-demo-fresh='rm -rf "$HOME/claude-demo" && claude-demo'
-{{ end -}}
+{{ end }}
+alias ccsb="$HOME/code/ia/jr-dotagents/sandbox/claude-sandboxed.sh"
+
+alias omp-claude='omp --config ~/.omp/agent/overlays/full-claude.yml'
+alias omp-openai='omp --config ~/.omp/agent/overlays/full-openai.yml'
+
+# ── Git: défaire le dernier commit pour reviewer, puis le remettre ──
+# Le message est mis de côté dans .git/REVIEW_MSG plutôt que dans /tmp : le
+# fichier survit au reboot, `git clean -fdx` ne le touche pas, et comme il vit
+# sous .git il est impossible de le commiter par accident. La date d'auteur
+# d'origine est perdue — le recommit en crée une nouvelle.
+#   git-uncommit  → sauve le message puis reset HEAD~1 (fichiers non indexés,
+#                   donc visibles comme modifiés dans l'IDE)
+#   git-recommit  → réindexe tout et recommit avec le message sauvé
+# Attention : git-recommit fait `git add -A`, il embarque aussi les fichiers
+# non suivis apparus entre-temps.
+function git-uncommit() {
+  local git_dir
+  git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null) || {
+    echo "git-uncommit: pas dans un dépôt git" >&2
+    return 1
+  }
+
+  local msg_file="$git_dir/REVIEW_MSG"
+  if [[ -f "$msg_file" ]]; then
+    echo "git-uncommit: un message est déjà en attente dans $msg_file" >&2
+    echo "               lancer git-recommit, ou supprimer le fichier" >&2
+    return 1
+  fi
+
+  if ! git rev-parse --verify --quiet HEAD~1 >/dev/null; then
+    echo "git-uncommit: HEAD n'a pas de parent (commit initial)" >&2
+    return 1
+  fi
+
+  git log -1 --format=%B > "$msg_file" || return 1
+  git reset HEAD~1 || { rm -f "$msg_file"; return 1; }
+  echo "git-uncommit: message sauvé dans $msg_file"
+}
+
+function git-recommit() {
+  local git_dir
+  git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null) || {
+    echo "git-recommit: pas dans un dépôt git" >&2
+    return 1
+  }
+
+  local msg_file="$git_dir/REVIEW_MSG"
+  if [[ ! -f "$msg_file" ]]; then
+    echo "git-recommit: aucun message en attente ($msg_file absent)" >&2
+    return 1
+  fi
+
+  git add -A || return 1
+  git commit -F "$msg_file" || return 1
+  rm -f "$msg_file"
+}

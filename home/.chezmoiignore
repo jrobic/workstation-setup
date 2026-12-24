@@ -9,3 +9,9 @@ README.md
 # Owned by the ansible gpg role (per-machine signingkey), NOT chezmoi.
 # ~/.gitconfig includes it; git silently ignores it when absent.
 .gitconfig.local
+
+# Machine-local values (MAC addresses) sourced by ~/.aliases.
+.aliases.local
+
+# Machine-local env (may hold secrets), NEVER versioned.
+.zshrc.local
