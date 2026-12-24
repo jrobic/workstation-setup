@@ -8,3 +8,6 @@
 
 # Editor / tool logs
 nvim.log
+
+# Local agent reports
+claudedocs/
