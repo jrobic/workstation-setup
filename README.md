@@ -26,24 +26,34 @@ The script: Xcode CLT → Homebrew → ansible+git → clone this repo → `ansi
 
 ## Linux (dotfiles only)
 
-Ansible does not set up Linux from this repo yet, but the dotfiles apply there: a headless machine with a `bash` shell, `git` and `chezmoi`, no Dashlane, no prompt.
+Ansible does not set up Linux from this repo yet, but the dotfiles apply there: a headless machine with `zsh`, `git` and `chezmoi`, no Dashlane. `chezmoi` installs no tool and does not change the login shell.
 
 ```bash
 chezmoi init jrobic/workstation-setup
 chezmoi apply
 ```
 
-`apply` writes a single dotfile, `~/.gitconfig`:
+`apply` writes four dotfiles. It overwrites without asking the ones that were there before it.
+
+`~/.zshrc`, `~/.zshenv` and `~/.aliases` are the macOS ones without what only exists there: Homebrew and its LLVM, LM Studio, `claudex`, `claude-demo`, and the aliases for Finder, the trash, `.DS_Store`, `ipconfig` and the route to the Mac mini. `~/.zshenv` puts `~/.local/bin`, `~/.cargo/bin`, `~/.bun/bin` and the mise shims on `PATH`, for non-interactive shells too.
+
+Expected tools, in one of those directories or installed system-wide: `oh-my-posh`, `eza`, `bat`, `fzf` (0.48 or later), `zoxide`, `direnv`, `nvim` and `mise`. A missing one leaves its alias or hook out, with no error. Ubuntu's `bat` package installs `batcat`: link it as `bat`. Some functions need `lsof` (`killport`), `wakeonlan` (`wakenas`, `wake-mini`) or `ffmpeg` (`convert-video`).
+
+`zinit` and its plugins are downloaded by the first interactive shell, which needs the network, `git` and `curl`. Without network the shell still opens, without plugins, and the next one tries again.
+
+The prompt theme is not copied: `~/.zshrc` reads `home/dot_config/ohmyposh/zen.toml` in the checkout, so it follows `git pull`. If the checkout moves, run `chezmoi init` (with `--source <checkout>`) and `apply` again.
+
+`~/.gitconfig`:
 
 - same aliases and settings as on macOS, without the Keychain helper and `diff-so-fancy`;
 - `github.com` and `gist.github.com` authenticate through `gh` (run `gh auth login` once). The file already holds what `gh auth setup-git` writes, so running it leaves no diff as long as `gh` is at the same path. If `gh` was installed after the last `apply`, apply again to record its path. This does not hold when `gh` is reached through a shim script: `setup-git` then records the binary behind it, and `chezmoi` reports a diff;
 - `vim`, `nvim` (diff and merge tool) and `hexdump` are named only if they are on `PATH` during `apply`.
 
-If `~/.gitconfig` was edited by hand, `apply` asks before overwriting it. Without a terminal, `chezmoi apply --force` goes through and loses those edits.
+If one of these four files was edited since the last `apply`, by hand or by an installer, `apply` asks before overwriting it. Without a terminal, `chezmoi apply --force` goes through and loses those edits.
 
 On a machine that was already set up, run `chezmoi init` once (with `--source <checkout>` if the checkout is not `~/code/workstation-setup`): it regenerates chezmoi's config and ends the `config file template has changed` warning.
 
-Not written: `~/.zshrc`, `~/.zshenv`, `~/.aliases` (only zsh sources it), oh-my-posh, neofetch, qmd (iCloud path) and the global mise `config.toml` (its `latest` versions would compete with the ones the machine is provisioned with). `chezmoi` does not delete copies left by an earlier `apply`.
+Not written: anything under `~/.config` other than `chezmoi`'s own settings. That leaves out neofetch, qmd (iCloud path) and the global mise `config.toml` (its `latest` versions would compete with the ones the machine is provisioned with). `chezmoi` does not delete copies left by an earlier `apply`.
 
 ## Common usage
 

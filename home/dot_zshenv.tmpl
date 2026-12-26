@@ -5,8 +5,16 @@
 # ~/.bun/bin holds `bun add -g` globals (ccusage, marp, qmd); placed BEFORE the
 # mise shims so real binaries win over any stale shim of the same name.
 # Keep this file MINIMAL (read very often): PATH exports only.
+{{ if eq .chezmoi.os "darwin" -}}
 # herdr-core runs `hc run <cmd>` with the env of a non-login zsh: Homebrew and
 # ~/.local/bin (claude, hc) must be here too, since .zprofile is login-only.
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
+{{ else -}}
+export PATH="$HOME/.local/bin:$PATH"
+{{ end -}}
 export PATH="$HOME/.bun/bin:$HOME/.local/share/mise/shims:$PATH"
+{{ if eq .chezmoi.os "darwin" -}}
 [[ -r "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
+{{ else -}}
+export PATH="$HOME/.cargo/bin:$PATH"
+{{ end -}}

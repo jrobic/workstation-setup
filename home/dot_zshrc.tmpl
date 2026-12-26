@@ -1,3 +1,4 @@
+{{- $linux := eq .chezmoi.os "linux" -}}
 # Set the GPG_TTY to be the same as the TTY, either via the env var
 # or via the tty command.
 if [ -n "$TTY" ]; then
@@ -6,7 +7,7 @@ else
   export GPG_TTY="$TTY"
 fi
 
-export EDITOR=nvim
+{{ if $linux }}(( ! $+commands[nvim] )) || {{ end }}export EDITOR=nvim
 
 ZINIT_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
 
@@ -17,13 +18,21 @@ if [[ ! -d $ZINIT_HOME ]]; then
 fi
 
 # Load zinit
+{{ if $linux -}}
+if [[ -r "$ZINIT_HOME/zinit.zsh" ]]; then
+  source "$ZINIT_HOME/zinit.zsh"
+else
+  zinit() { } # the download failed: the calls below do nothing
+fi
+{{- else -}}
 source "$ZINIT_HOME/zinit.zsh"
+{{- end }}
 
 # Add in zsh plugins
 zinit light zsh-users/zsh-syntax-highlighting
 zinit light zsh-users/zsh-completions
 zinit light zsh-users/zsh-autosuggestions
-zinit light Aloxaf/fzf-tab
+{{ if $linux }}(( ! $+commands[fzf] )) || {{ end }}zinit light Aloxaf/fzf-tab
 
 # Add in snippets
 zinit snippet OMZP::git
@@ -39,7 +48,14 @@ zinit cdreplay -q
 
 # Prompt
 if [ "$TERM_PROGRAM" != "Apple_Terminal" ]; then
+  {{ if $linux -}}
+  {{- $theme := printf "%s/dot_config/ohmyposh/zen.toml" .chezmoi.sourceDir -}}
+  # The theme is read from the source. oh-my-posh writes CONFIG NOT FOUND in the
+  # prompt when the file is gone, hence the test.
+  (( ! $+commands[oh-my-posh] )) || [[ ! -r "{{ $theme }}" ]] || eval "$(oh-my-posh init zsh --config "{{ $theme }}")"
+  {{- else -}}
   eval "$(oh-my-posh init zsh --config $HOME/.config/ohmyposh/zen.toml)"
+  {{- end }}
 fi
 
 # Keybindings
@@ -71,31 +87,35 @@ zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview 'ls --color $realpath'
 
 # ── Runtimes ──────────────────────────────────────────────────────────────
 # mise gère node/go/python/bun (shims + switch par-projet au cd).
-eval "$(mise activate zsh)"
+{{ if $linux }}(( ! $+commands[mise] )) || {{ end }}eval "$(mise activate zsh)"
 # rust : rustup (toolchain par-projet via rust-toolchain.toml)
 export PATH="$HOME/.cargo/bin:$PATH"
 # go workspace
 export GOPATH="$HOME/go"
 export PATH="$PATH:$GOPATH/bin:$HOME/.local/bin"
 
+{{ if eq .chezmoi.os "darwin" -}}
 # LLVM (brew)
 export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
 export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
 export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
 
+{{ end -}}
 # Shell integration
 if [[ "$CLAUDECODE" != "1" ]]; then
     # Aliases
     source $HOME/.aliases
 
-    eval "$(fzf --zsh)"
-    eval "$(zoxide init --cmd cd zsh)"
+    {{ if $linux }}(( ! $+commands[fzf] )) || {{ end }}eval "$(fzf --zsh)"
+    {{ if $linux }}(( ! $+commands[zoxide] )) || {{ end }}eval "$(zoxide init --cmd cd zsh)"
 fi
 
+{{ if eq .chezmoi.os "darwin" -}}
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:$HOME/.lmstudio/bin"
 # End of LM Studio CLI section
 
+{{ end -}}
 export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
 
-eval "$(direnv hook zsh)"
+{{ if $linux }}(( ! $+commands[direnv] )) || {{ end }}eval "$(direnv hook zsh)"

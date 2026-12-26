@@ -1,27 +1,33 @@
+{{- $linux := eq .chezmoi.os "linux" -}}
 # ~/.aliases — common aliases + per-machine specific (templated by chezmoi).
 # Sourced by ~/.zshrc.
 
 # Machine-local values, NOT versioned (public repo): NAS_MAC, MINI_MAC.
 [[ -r "$HOME/.aliases.local" ]] && source "$HOME/.aliases.local"
 
-alias ls='eza --icons --group-directories-first'   # eza (formerly exa)
+{{ if $linux }}(( ! $+commands[eza] )) || {{ end }}alias ls='eza --icons --group-directories-first'   # eza (formerly exa)
 alias ll='ls -l'
 alias la='ls -la'
 
-alias cat='bat'
+{{ if $linux }}(( ! $+commands[bat] )) || {{ end }}alias cat='bat'
 
-alias vim='nvim'
+{{ if $linux }}(( ! $+commands[nvim] )) || {{ end }}alias vim='nvim'
 alias c='clear'
 
 alias ..='cd ..'
 
+{{ if eq .chezmoi.os "darwin" -}}
 # Empty trash
 alias emptytrash='rm -rf ~/.Trash/*'
 
+{{ end -}}
 # Local / public IP
+{{ if eq .chezmoi.os "darwin" -}}
 alias ip='ipconfig getifaddr en0'
+{{ end -}}
 alias ipx='curl -s https://ipinfo.io/ip'
 
+{{ if eq .chezmoi.os "darwin" -}}
 # Show / hide desktop icons
 alias hidedesktop='defaults write com.apple.finder CreateDesktop -bool false; killall Finder'
 alias showdesktop='defaults write com.apple.finder CreateDesktop -bool true; killall Finder'
@@ -29,6 +35,7 @@ alias showdesktop='defaults write com.apple.finder CreateDesktop -bool true; kil
 # Recursively delete .DS_Store
 alias cleanup='find . -type f -name .DS_Store -ls -delete'
 
+{{ end -}}
 # Wake the NAS (Wake-on-LAN)
 alias wakenas='wakeonlan "${NAS_MAC:?à définir dans ~/.aliases.local}"'
 
@@ -47,9 +54,10 @@ function rename-files() {
 
 # Kill process listening on a port: killport <port>
 function killport() {
-  lsof -i tcp:$1 | awk 'NR!=1 {print $2}' | xargs kill -9
+  lsof -i tcp:$1 | awk 'NR!=1 {print $2}' | xargs {{ if $linux }}-r {{ end }}kill -9
 }
 
+{{ if eq .chezmoi.os "darwin" -}}
 # Claude Code parlant à un modèle OpenAI, via CliProxyAPI (brew, 127.0.0.1:8317).
 # Le proxy traduit l'API Anthropic vers l'API Codex, donc le client reste `claude`.
 # La clé n'est PAS ici : ce dépôt est public. Elle vit dans ~/.config/claudex/key (600)
@@ -127,17 +135,22 @@ function claudex-models() {
     | python3 -c 'import json,sys;[print(m["id"]) for m in json.load(sys.stdin)["data"]]'
 }
 
+{{ end -}}
 {{ if ne .chezmoi.hostname "mini" -}}
 # ── Specific: reach / wake Mac mini (from other machines) ──
+{{ if eq .chezmoi.os "darwin" -}}
 alias work-mini='TS_IF=$(netstat -nr -f inet | grep "100\." | awk "{print \$NF}" | head -1) && sudo route delete 100.64.0.0/10 2>/dev/null; sudo route add 100.64.0.0/10 -interface $TS_IF && echo "Tailscale route via $TS_IF"'
+{{ end -}}
 alias wake-mini='wakeonlan "${MINI_MAC:?à définir dans ~/.aliases.local}"'
 
+{{ if eq .chezmoi.os "darwin" -}}
 alias claude-demo-setup='rm -rf "$HOME/claude-demo" && mkdir -p $HOME/claude-demo && zed $HOME/claude-demo'
 alias claude-demo='CLAUDE_CONFIG_DIR="$HOME/claude-demo/.claude" \
   HARNESS_HOME="$HOME/claude-demo" \
   sh -c '\''claude'\'''
 
 alias claude-demo-fresh='rm -rf "$HOME/claude-demo" && claude-demo'
+{{ end -}}
 {{ end }}
 alias ccsb="$HOME/code/ia/jr-dotagents/sandbox/claude-sandboxed.sh"
 
